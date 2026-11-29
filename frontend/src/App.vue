@@ -6,6 +6,7 @@ import { makeQuote } from "./utils/quote";
 import { useThemeStore } from "./stores/theme";
 import { useIndicatorStore } from "./stores/indicators";
 import IndicatorSettings from "./components/IndicatorSettings.vue";
+import ChatPanel from "./components/ChatPanel.vue";
 
 const ind = useIndicatorStore();
 const showSettings = ref(false); // 설정 창을 보일지 여부
@@ -214,6 +215,9 @@ const timeframes = [
       <!-- v-if가 false면 DOM에서 사라진다. @close는 자식의 emit("close")를 받는다 -->
       <IndicatorSettings v-if="showSettings" @close="showSettings = false" />
     </section>
+
+    <!-- 오른쪽 분석 패널. 백엔드는 'KRW-BTC' 형식을 쓰므로 coin('btc')을 바꿔서 넘긴다 -->
+    <ChatPanel :market="`KRW-${coin.toUpperCase()}`" />
   </main>
 </template>
 
@@ -274,10 +278,12 @@ textarea {
   min-height: 0; /* flex 자식이 내용보다 작아질 수 있게 */
   padding: 12px;
   display: flex;
-  flex-direction: column;
+  flex-direction: row; /* 차트 패널(왼쪽)과 분석 패널(오른쪽)을 가로로 */
+  gap: 12px;
 }
 .panel {
   flex: 1;
+  min-width: 0; /* 이게 없으면 차트가 줄어들지 못해 오른쪽 패널을 밀어낸다 */
   min-height: 0;
   display: flex;
   flex-direction: column; /* 헤더·칩은 위에 쌓이고 차트가 나머지를 채운다 */
