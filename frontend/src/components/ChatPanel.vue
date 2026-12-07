@@ -5,7 +5,8 @@ import ScenarioCard from "./ScenarioCard.vue";
 
 // props: 부모(App.vue)가 내려주는 읽기 전용 값. 자바로 치면 생성자로 받은 final 필드와 같다.
 // market: 지금 차트에 보이는 코인 ('KRW-BTC' | 'KRW-ETH'). 백엔드에는 "힌트"로만 전달된다.
-const props = defineProps({ market: String });
+// coin: {name, glyph, color...} 코인 정보, quote: {price, pct, cls...} 현재 시세. 둘 다 표시 전용이다.
+const props = defineProps({ market: String, coin: Object, quote: Object });
 
 // 대화 목록. 항목 모양: { role: 'user' | 'assistant', content: '글', data: 분석 응답 또는 null }
 // ref([])는 "값이 바뀌면 화면을 다시 그려 주는" 배열이다.
@@ -71,6 +72,19 @@ function onEnter(e) {
   <aside class="chat">
     <header class="chat-head">AI 분석</header>
 
+    <!-- 모바일 전용 한 줄: 어느 코인의 분석인지 + 현재가. 데스크톱은 왼쪽 차트 패널에 이미 보이므로 숨긴다 -->
+    <div v-if="coin" class="chat-quote">
+      <span class="q-coin">
+        <span class="q-dot" :style="{ background: coin.color }">{{
+          coin.glyph
+        }}</span>
+        <b>{{ coin.name }}</b>
+      </span>
+      <span v-if="quote" :class="quote.cls">
+        <b>{{ quote.price }}</b> <small>{{ quote.pct }}</small>
+      </span>
+    </div>
+
     <!-- 대화 목록. ref="listEl"로 위 listEl 변수와 이 DOM이 연결된다 -->
     <div ref="listEl" class="list">
       <p v-if="!messages.length" class="empty">
@@ -132,6 +146,15 @@ function onEnter(e) {
 .chat-head {
   font-weight: 700;
   margin-bottom: 10px;
+}
+.chat-quote {
+  display: none; /* 데스크톱에서는 숨김 */
+}
+.up {
+  color: var(--up);
+}
+.down {
+  color: var(--down);
 }
 .list {
   flex: 1;
@@ -227,10 +250,47 @@ function onEnter(e) {
   cursor: default;
 }
 
-/* 모바일은 다음 단계에서 [차트][AI 분석] 탭으로 전환한다. 그 전까지는 숨긴다. */
+/* 모바일: 하단 탭으로 전환되어 혼자 화면을 채우므로 폭 고정을 푼다 */
 @media (max-width: 640px) {
   .chat {
+    width: auto;
+    flex: 1;
+  }
+  /* 아이폰 사파리는 입력칸 글자가 16px 미만이면 포커스 때 화면을 멋대로 확대한다 */
+  .inputbar textarea {
+    font-size: 16px;
+  }
+  .inputbar button {
+    padding: 0 20px; /* 터치하기 좋게 조금 넓힘 */
+  }
+  /* 하단 탭에 이미 "AI 분석"이 있으므로 제목 대신 코인·현재가 한 줄을 보여 준다 */
+  .chat-head {
     display: none;
+  }
+  .chat-quote {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+  }
+  .q-coin {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .q-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
   }
 }
 </style>
