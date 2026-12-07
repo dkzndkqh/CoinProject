@@ -256,6 +256,13 @@ function onEnter(e) {
     width: auto;
     flex: 1;
   }
+  /* 아이폰 사파리는 입력칸 글자가 16px 미만이면 포커스 때 화면을 멋대로 확대한다 */
+  .inputbar textarea {
+    font-size: 16px;
+  }
+  .inputbar button {
+    padding: 0 20px; /* 터치하기 좋게 조금 넓힘 */
+  }
   /* 하단 탭에 이미 "AI 분석"이 있으므로 제목 대신 코인·현재가 한 줄을 보여 준다 */
   .chat-head {
     display: none;

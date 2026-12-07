@@ -150,11 +150,48 @@ const timeframes = [
 
           <!-- 테마 전환 버튼. 지금이 다크면 해(→화이트), 화이트면 달(→다크)을 보여 준다. -->
           <button
-            class="theme-btn"
+            class="theme-btn theme-toggle"
             @click="theme.toggle()"
             aria-label="테마 전환"
           >
-            {{ theme.theme === "dark" ? "화이트 모드" : "다크 모드" }}
+            <!-- 데스크톱은 글자, 모바일(640px 이하)은 아이콘. 어느 쪽을 보일지는 CSS가 정한다 -->
+            <span class="t-label">{{
+              theme.theme === "dark" ? "화이트 모드" : "다크 모드"
+            }}</span>
+            <!-- 다크일 때 해(누르면 화이트로), 화이트일 때 달(누르면 다크로). 색은 글자색을 따른다 -->
+            <svg
+              v-if="theme.theme === 'dark'"
+              class="t-icon"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+              />
+            </svg>
+            <svg
+              v-else
+              class="t-icon"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+            </svg>
           </button>
 
           <!-- 지표 설정 창 열기 -->
@@ -573,6 +610,10 @@ textarea {
 .m-tabs {
   display: none;
 }
+/* 테마 버튼 아이콘은 기본(데스크톱)에서는 숨기고 글자를 보인다 */
+.t-icon {
+  display: none;
+}
 
 /* 모바일(폭 640px 이하): 같은 화면을 좁은 폭에 맞게 재배치. 위 규칙을 덮어써야 하므로 맨 아래에 둔다 */
 @media (max-width: 640px) {
@@ -600,6 +641,21 @@ textarea {
     flex: none;
     white-space: nowrap;
     padding: 6px 12px;
+  }
+  /* 테마 버튼: 글자 대신 아이콘, 모양은 톱니바퀴 버튼과 같은 정사각형 */
+  .theme-toggle {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .t-label {
+    display: none;
+  }
+  .t-icon {
+    display: block;
   }
   /* 선택되지 않은 칸을 숨긴다. 자식 컴포넌트(.chat)의 display:flex와 충돌하지 않게 !important */
   .m-hide {
