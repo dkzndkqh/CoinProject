@@ -222,6 +222,8 @@ const timeframes = [
     <!-- 오른쪽 분석 패널. 백엔드는 'KRW-BTC' 형식을 쓰므로 coin('btc')을 바꿔서 넘긴다 -->
     <ChatPanel
       :market="`KRW-${coin.toUpperCase()}`"
+      :coin="currentCoin"
+      :quote="quotes[coin]"
       :class="{ 'm-hide': mobileTab !== 'chat' }"
     />
   </main>
