@@ -11,6 +11,9 @@ import ChatPanel from "./components/ChatPanel.vue";
 const ind = useIndicatorStore();
 const showSettings = ref(false); // 설정 창을 보일지 여부
 const timeframe = ref("1d");
+// 모바일(640px 이하)에서 지금 보이는 칸. 'chart' | 'chat'
+// ref는 값이 바뀌면 화면이 자동으로 다시 그려지는 필드다. (자바 UI의 observable 필드와 비슷하다)
+const mobileTab = ref("chart");
 // 선택된 코인. 값은 백엔드 URL에 들어가는 소문자('btc'|'eth')
 const coin = ref("btc");
 // 코인 목록. name은 한글 이름, market은 업비트 식 표기, glyph·color는 동그란 아이콘용
@@ -63,7 +66,7 @@ const timeframes = [
 
 <template>
   <main class="page">
-    <section class="panel">
+    <section class="panel" :class="{ 'm-hide': mobileTab !== 'chart' }">
       <header class="bar">
         <div>
           <div class="coin-wrap">
@@ -217,8 +220,27 @@ const timeframes = [
     </section>
 
     <!-- 오른쪽 분석 패널. 백엔드는 'KRW-BTC' 형식을 쓰므로 coin('btc')을 바꿔서 넘긴다 -->
-    <ChatPanel :market="`KRW-${coin.toUpperCase()}`" />
+    <ChatPanel
+      :market="`KRW-${coin.toUpperCase()}`"
+      :class="{ 'm-hide': mobileTab !== 'chat' }"
+    />
   </main>
+
+  <!-- 모바일 전용 하단 탭. 데스크톱에서는 CSS로 숨긴다 -->
+  <nav class="m-tabs">
+    <button
+      :class="{ active: mobileTab === 'chart' }"
+      @click="mobileTab = 'chart'"
+    >
+      차트
+    </button>
+    <button
+      :class="{ active: mobileTab === 'chat' }"
+      @click="mobileTab = 'chat'"
+    >
+      AI 분석
+    </button>
+  </nav>
 </template>
 
 <style>
@@ -545,6 +567,11 @@ textarea {
   color: var(--tab-active-bg);
 }
 
+/* 하단 탭은 기본(데스크톱)에서는 안 보인다 */
+.m-tabs {
+  display: none;
+}
+
 /* 모바일(폭 640px 이하): 같은 화면을 좁은 폭에 맞게 재배치. 위 규칙을 덮어써야 하므로 맨 아래에 둔다 */
 @media (max-width: 640px) {
   .page {
@@ -571,6 +598,34 @@ textarea {
     flex: none;
     white-space: nowrap;
     padding: 6px 12px;
+  }
+  /* 선택되지 않은 칸을 숨긴다. 자식 컴포넌트(.chat)의 display:flex와 충돌하지 않게 !important */
+  .m-hide {
+    display: none !important;
+  }
+  .m-tabs {
+    display: flex;
+    flex: none;
+    margin: 0 8px 8px;
+    padding-bottom: env(safe-area-inset-bottom); /* 아이폰 하단 홈 바 영역 */
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .m-tabs button {
+    flex: 1;
+    height: 48px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .m-tabs button.active {
+    background: var(--tab-active-bg);
+    color: var(--tab-active-text);
+    font-weight: 600;
   }
 }
 </style>

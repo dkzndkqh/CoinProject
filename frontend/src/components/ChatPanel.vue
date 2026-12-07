@@ -227,10 +227,11 @@ function onEnter(e) {
   cursor: default;
 }
 
-/* 모바일은 다음 단계에서 [차트][AI 분석] 탭으로 전환한다. 그 전까지는 숨긴다. */
+/* 모바일: 하단 탭으로 전환되어 혼자 화면을 채우므로 폭 고정을 푼다 */
 @media (max-width: 640px) {
   .chat {
-    display: none;
+    width: auto;
+    flex: 1;
   }
 }
 </style>
