@@ -9,8 +9,8 @@ on:
     branches: [main]
 
 jobs:
-  # job 하나 = 가상 컴퓨터 한 대에서 도는 작업 묶음. 이름(test)은 우리가 정한다.
-  test:
+  # job 하나 = 가상 컴퓨터 한 대에서 도는 작업 묶음. 이름(backend)은 우리가 정한다.
+  backend:
     # 실행할 가상 컴퓨터 종류. 리눅스(ubuntu)가 가장 빠르고 무료 한도도 넉넉하다.
     runs-on: ubuntu-latest
 
@@ -67,7 +67,7 @@ jobs:
       # 7) 테스트
       - run: uv run pytest -q
 
-  # 프론트 빌드 검사. 백엔드 job(test)과 별개로 동시에 돈다. DB가 필요 없다.
+  # 프론트 빌드 검사. 백엔드 job(backend)과 별개로 동시에 돈다. DB가 필요 없다.
   frontend:
     runs-on: ubuntu-latest
 
