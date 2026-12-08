@@ -30,6 +30,20 @@ const quotes = ref({}); // { btc: {cls, price, pct, amount}, eth: {...} }
 const ticks = ref({}); // 코인별 최신 ticker 원본 메시지. 차트가 가격·거래량 갱신에 쓴다
 const showCoinMenu = ref(false); // 코인 목록이 펼쳐졌는지
 
+// 코인별 "마지막 분석 답변". { btc: 분석 응답, eth: 분석 응답 }
+// 차트 오른쪽 예측 띠의 원본이다. 코인마다 하나만 두므로 새 답변이 오면 그 코인의 이전 것을 덮어쓴다.
+// 질문 전에는 비어 있어 띠가 없고, 차트 코인을 바꾸면 bands[coin]으로 그 코인의 띠가 나온다.
+const bands = ref({});
+// 예측 띠를 보일지. 지표 칩과 달리 저장하지 않는다(띠는 질문한 뒤에만 생기는 일시적인 것이라 새로고침하면 사라진다).
+const showBand = ref(true);
+
+// ChatPanel이 emit("analyzed", res)로 올려 보낸 분석 답변을 보관한다.
+// ChatPanel은 kind가 analysis이고 scenario가 있을 때만 emit하므로 여기서는 검사하지 않는다.
+// res.market은 'KRW-BTC' 모양이라 'KRW-'를 떼고 소문자로 바꿔 coins의 value('btc')와 맞춘다.
+function onAnalyzed(res) {
+  bands.value[res.market.replace("KRW-", "").toLowerCase()] = res;
+}
+
 // 웹소켓 연결 종료 함수. 화면이 사라질 때 호출한다.
 let stopTicker = null;
 
@@ -248,9 +262,24 @@ const timeframes = [
           <i :style="{ background: ind.rsiColor(theme.theme) }"></i>RSI
           {{ ind.rsi.period }}
         </button>
+
+        <!-- 이 코인에 분석 답변이 있을 때만 보인다(질문 전에는 칩도 없다) -->
+        <button
+          v-if="bands[coin]"
+          :class="{ on: showBand }"
+          @click="showBand = !showBand"
+        >
+          <i style="background: #9b6bff"></i>AI 예측
+        </button>
       </div>
 
-      <CandleChart :coin="coin" :timeframe="timeframe" :tick="ticks[coin]" />
+      <CandleChart
+        :coin="coin"
+        :timeframe="timeframe"
+        :tick="ticks[coin]"
+        :band="bands[coin]"
+        :show-band="showBand"
+      />
 
       <!-- v-if가 false면 DOM에서 사라진다. @close는 자식의 emit("close")를 받는다 -->
       <IndicatorSettings v-if="showSettings" @close="showSettings = false" />
@@ -262,6 +291,7 @@ const timeframes = [
       :coin="currentCoin"
       :quote="quotes[coin]"
       :class="{ 'm-hide': mobileTab !== 'chat' }"
+      @analyzed="onAnalyzed"
     />
   </main>
 

@@ -8,6 +8,10 @@ import ScenarioCard from "./ScenarioCard.vue";
 // coin: {name, glyph, color...} 코인 정보, quote: {price, pct, cls...} 현재 시세. 둘 다 표시 전용이다.
 const props = defineProps({ market: String, coin: Object, quote: Object });
 
+// emit: 자식 → 부모 방향 알림. 부모는 템플릿에서 @analyzed="..."로 받는다.
+// 자바로 치면 부모가 넘겨준 리스너(Consumer)를 호출하는 것과 같다.
+const emit = defineEmits(["analyzed"]);
+
 // 대화 목록. 항목 모양: { role: 'user' | 'assistant', content: '글', data: 분석 응답 또는 null }
 // ref([])는 "값이 바뀌면 화면을 다시 그려 주는" 배열이다.
 const messages = ref([]);
@@ -47,6 +51,9 @@ async function send() {
     const res = await analyze(question, props.market, prev);
     // kind가 reject든 analysis든 message에 화면에 보여줄 글이 들어 있다.
     messages.value.push({ role: "assistant", content: res.message, data: res });
+    // 분석 답변이고 예측(scenario)이 있을 때만 부모에게 알린다.
+    // reject나 scenario가 null이면 emit하지 않으므로 부모의 기존 띠가 유지된다.
+    if (res.kind === "analysis" && res.scenario) emit("analyzed", res);
   } catch (e) {
     // 422(검증 실패), 네트워크 오류 등. 백엔드 에러 모양은 {"error": {"code", "message"}}
     error.value =
