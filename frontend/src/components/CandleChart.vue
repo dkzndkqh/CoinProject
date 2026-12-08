@@ -20,12 +20,18 @@ import {
   TF_SEC,
 } from "../utils/indicators";
 import { BandFill } from "../utils/bandFill";
+import { buildBand } from "../utils/forecastBand";
 
 const props = defineProps({
   coin: { type: String, default: "btc" },
   timeframe: { type: String, default: "1d" },
   tick: { type: Object, default: null }, // 이 코인의 최신 ticker 메시지(실시간 갱신용)
+  band: { type: Object, default: null }, // 이 코인의 마지막 분석 답변(scenario 포함). 없으면 띠를 그리지 않는다
+  showBand: { type: Boolean, default: true }, // 칩으로 켜고 끄는 값. false면 띠와 라벨을 숨긴다
 });
+
+// 예측 띠 색. 모드와 상관없이 보이는 보라색을 쓴다(캔들 빨강·파랑, 일목과 겹치지 않게)
+const BAND_COLOR = "#9b6bff";
 
 const theme = useThemeStore();
 const ind = useIndicatorStore();
@@ -67,6 +73,9 @@ let ichiFill = null; // 구름을 칠하는 플러그인
 let rsiSeries = null; // RSI 선. 켜져 있을 때만 있고, 차트 아래 둘째 칸(pane)에 그린다
 let rsiFill = null; // 70~30 사이 연한 배경을 칠하는 플러그인
 let rsiLines = []; // 70·30 기준선(점선) 2개
+let bandSeries = null; // { mid, high, low } 예측 띠의 중앙값·상단·하단 선
+let bandFill = null; // 상단·하단 사이를 칠하는 플러그인
+const bandLabel = ref(""); // 차트 왼쪽 위에 보여 줄 띠 설명. 띠가 없으면 빈 문자열
 let rsiLast = null; // 가장 최근 RSI 값 (라벨의 기본 표시값)
 let rsiHover = null; // 마우스가 가리키는 시각의 RSI 값. 마우스가 차트 밖이면 null
 let resizeObs = null; // 차트 크기가 바뀌면 라벨 위치를 다시 잡는 감시자
@@ -229,6 +238,35 @@ function applyRsi() {
   refreshRsiLabel();
 }
 
+// 예측 띠를 반영한다. 마지막 캔들 기준으로 계산하므로 draw()가 끝날 때마다 부른다(새 봉이 생겨도 따라간다).
+// 띠를 그렸으면 buildBand의 결과를, 아니면 null을 돌려준다.
+function applyBand() {
+  if (!bandSeries) return null;
+  const last = lastCandles[lastCandles.length - 1];
+  // 모바일(640px 이하)은 처음엔 띠를 생략한다(답변 카드만 보여 준다). 칩으로 끄면 그리지 않는다.
+  const show =
+    props.showBand && props.band?.scenario && last && window.innerWidth > 640;
+  const built = show
+    ? buildBand(props.band.scenario, last.time, last.close, TF_SEC[props.timeframe])
+    : null;
+
+  // 라벨: 이 띠가 어느 답변의 어떤 예측인지. hours_ago는 답변을 받은 시점 기준이다.
+  if (built) {
+    const sc = props.band.scenario;
+    const h = Math.round(sc.hours_ago);
+    bandLabel.value = `이 답변의 예측 · ${sc.input === "4h" ? "4시간봉" : "일봉"} 기반 · ${h < 1 ? "방금" : h + "시간 전"} 계산`;
+  } else {
+    bandLabel.value = "";
+  }
+
+  // 값 없는 빈 점(tail)은 여백 칸만 만든다. mid 시리즈에만 넣으면 시간축은 시리즈 전체가 공유한다.
+  bandSeries.mid.setData(built ? [...built.mid, ...built.tail] : []);
+  bandSeries.high.setData(built ? built.high : []);
+  bandSeries.low.setData(built ? built.low : []);
+  bandFill.setData(built ? built.fill : []);
+  return built;
+}
+
 // 받아 둔 행(rows)을 차트와 지표선에 반영한다. load와 loadMore가 같이 쓴다.
 function draw(rows) {
   // 차트 형식으로 변환한다(Java의 stream().map()과 같다)
@@ -246,6 +284,7 @@ function draw(rows) {
   applyBb();
   applyIchi();
   applyRsi();
+  applyBand();
 
   volumeSeries.setData(
     rows.map((r) => ({
@@ -395,6 +434,34 @@ onMounted(() => {
   ichiFill = new BandFill();
   ichiSeries.spanA.attachPrimitive(ichiFill); // 구름은 스팬1 시리즈에 붙인다
 
+  // 예측 띠: 중앙값(점선) + 80% 상단·하단(얇은 선) + 그 사이 칠하기. 데이터는 applyBand()가 채운다.
+  const bandBase = {
+    priceLineVisible: false,
+    lastValueVisible: false,
+    crosshairMarkerVisible: false,
+  };
+  bandSeries = {
+    mid: chart.addSeries(LineSeries, {
+      ...bandBase,
+      color: BAND_COLOR,
+      lineWidth: 2,
+      lineStyle: LineStyle.Dashed,
+    }),
+    high: chart.addSeries(LineSeries, {
+      ...bandBase,
+      color: "rgba(155,107,255,0.6)",
+      lineWidth: 1,
+    }),
+    low: chart.addSeries(LineSeries, {
+      ...bandBase,
+      color: "rgba(155,107,255,0.6)",
+      lineWidth: 1,
+    }),
+  };
+  bandFill = new BandFill();
+  bandSeries.high.attachPrimitive(bandFill);
+  bandFill.setStyle({ color: BAND_COLOR, alpha: 0.18, visible: true });
+
   // 보이는 구간이 바뀔 때마다 호출된다. from은 화면 왼쪽 끝의 캔들 번호이고,
   // 0이면 가진 데이터의 맨 처음이다. 20개 이내로 다가오면 미리 더 받는다.
   chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
@@ -467,6 +534,25 @@ function applyTick(t) {
 // 부모가 새 ticker를 넘길 때마다(체결마다) 실행된다
 watch(() => props.tick, applyTick);
 
+// 새 분석 답변이 오면(부모가 band를 바꾸면) 띠를 다시 그리고, 띠가 한눈에 보이도록 화면을 오른쪽으로 옮긴다.
+// 코인을 바꿔서 band가 바뀐 경우(이전·새 답변의 코인이 다름)는 load()가 화면을 다시 맞추므로 옮기지 않는다.
+watch(
+  () => props.band,
+  (next, prev) => {
+    const built = applyBand();
+    if (!built || !lastCandles.length) return;
+    if (prev && prev.market !== next.market) return;
+    const lastIdx = lastCandles.length - 1;
+    chart.timeScale().setVisibleLogicalRange({
+      from: lastIdx - Math.max(60, built.futureSlots * 2),
+      to: lastIdx + built.futureSlots + 2,
+    });
+  },
+);
+
+// 칩으로 켜고 끌 때: 띠와 라벨만 다시 반영한다(화면 위치는 그대로 둔다).
+watch(() => props.showBand, applyBand);
+
 // 테마가 바뀌면 차트 색과 선 색만 바꾼다. 캔들을 다시 받을 필요는 없다.
 watch(
   () => theme.theme,
@@ -529,6 +615,31 @@ onUnmounted(() => {
          autoSize: true라 이 칸 크기가 바뀌면 차트가 알아서 다시 맞춘다. -->
     <div style="position: relative; flex: 1; min-height: 320px; display: flex">
       <div ref="container" style="flex: 1; width: 100%"></div>
+      <!-- 예측 띠 설명 라벨(왼쪽 위). 띠가 있을 때만 보이고 마우스는 차트로 통과시킨다 -->
+      <div
+        v-if="bandLabel"
+        style="
+          position: absolute;
+          left: 10px;
+          top: 6px;
+          z-index: 3;
+          pointer-events: none;
+          font-size: 12px;
+          color: var(--muted);
+        "
+      >
+        <i
+          style="
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #9b6bff;
+            margin-right: 6px;
+          "
+        ></i
+        >{{ bandLabel }}
+      </div>
       <!-- RSI 칸 왼쪽 위 라벨. 마우스 이벤트는 차트로 통과시킨다(pointer-events: none) -->
       <div
         v-if="rsiLabel.show"
