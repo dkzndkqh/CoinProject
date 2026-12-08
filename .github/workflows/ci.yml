@@ -66,3 +66,31 @@ jobs:
 
       # 7) 테스트
       - run: uv run pytest -q
+
+  # 프론트 빌드 검사. 백엔드 job(test)과 별개로 동시에 돈다. DB가 필요 없다.
+  frontend:
+    runs-on: ubuntu-latest
+
+    # 모든 run 명령을 frontend 폴더 안에서 실행한다. (package.json이 거기 있다.)
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      # 1) 저장소 코드를 내려받는다.
+      - uses: actions/checkout@v4
+
+      # 2) Node 설치. Vite가 최신 Node를 요구해서 LTS인 22를 쓴다.
+      #    cache: npm 은 내려받은 패키지를 저장해 두었다가 다음 실행에서 재사용해 빠르게 한다.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # 3) 의존성 설치. npm install과 달리 package-lock.json에 적힌 정확한 버전으로만 설치하고,
+      #    lock과 package.json이 어긋나면 실패한다. (백엔드의 uv sync --locked와 같은 역할)
+      - run: npm ci
+
+      # 4) 빌드. 문법 오류나 깨진 import가 있으면 여기서 실패한다.
+      - run: npm run build
