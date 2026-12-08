@@ -49,7 +49,9 @@ function loadSaved() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (isValid(s)) return s;
-  } catch (e) {}
+  } catch {
+    /* 저장소를 못 쓰는 환경(사생활 보호 모드 등)이면 무시한다 */
+  }
   return makeDefaults(); // 없거나 깨졌으면 기본값
 }
 
@@ -92,7 +94,9 @@ function loadBb() {
   try {
     const s = JSON.parse(localStorage.getItem(BB_KEY));
     if (isBbValid(s)) return s;
-  } catch (e) {}
+  } catch {
+    /* 저장소를 못 쓰는 환경(사생활 보호 모드 등)이면 무시한다 */
+  }
   return makeBbDefaults();
 }
 
@@ -107,7 +111,9 @@ export const useIndicatorStore = defineStore("indicators", () => {
     (v) => {
       try {
         localStorage.setItem(KEY, JSON.stringify(v));
-      } catch (e) {}
+      } catch {
+    /* 저장소를 못 쓰는 환경(사생활 보호 모드 등)이면 무시한다 */
+  }
     },
     { deep: true },
   );
@@ -117,7 +123,9 @@ export const useIndicatorStore = defineStore("indicators", () => {
     (v) => {
       try {
         localStorage.setItem(BB_KEY, JSON.stringify(v));
-      } catch (e) {}
+      } catch {
+    /* 저장소를 못 쓰는 환경(사생활 보호 모드 등)이면 무시한다 */
+  }
     },
     { deep: true },
   );
@@ -127,7 +135,9 @@ export const useIndicatorStore = defineStore("indicators", () => {
     (v) => {
       try {
         localStorage.setItem(ICHI_KEY, JSON.stringify(v));
-      } catch (e) {}
+      } catch {
+    /* 저장소를 못 쓰는 환경(사생활 보호 모드 등)이면 무시한다 */
+  }
     },
     { deep: true },
   );
@@ -137,7 +147,9 @@ export const useIndicatorStore = defineStore("indicators", () => {
     (v) => {
       try {
         localStorage.setItem(RSI_KEY, JSON.stringify(v));
-      } catch (e) {}
+      } catch {
+    /* 저장소를 못 쓰는 환경(사생활 보호 모드 등)이면 무시한다 */
+  }
     },
     { deep: true },
   );
@@ -233,7 +245,9 @@ function loadIchi() {
   try {
     const s = JSON.parse(localStorage.getItem(ICHI_KEY));
     if (isIchiValid(s)) return s;
-  } catch (e) {}
+  } catch {
+    /* 저장소를 못 쓰는 환경(사생활 보호 모드 등)이면 무시한다 */
+  }
   return makeIchiDefaults();
 }
 
@@ -267,6 +281,8 @@ function loadRsi() {
   try {
     const s = JSON.parse(localStorage.getItem(RSI_KEY));
     if (isRsiValid(s)) return s;
-  } catch (e) {}
+  } catch {
+    /* 저장소를 못 쓰는 환경(사생활 보호 모드 등)이면 무시한다 */
+  }
   return makeRsiDefaults();
 }

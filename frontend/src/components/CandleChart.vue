@@ -312,7 +312,7 @@ async function load() {
     volBase = rows.length ? rows[rows.length - 1].volume : 0;
     accBase = null; // 첫 ticker가 오면 그때 누적값으로 정한다
     liveReady = true;
-  } catch (e) {
+  } catch {
     error.value = "차트 데이터를 불러오지 못했습니다.";
   }
 }
@@ -348,7 +348,7 @@ async function loadMore() {
         to: range.to + older.length,
       });
     }
-  } catch (e) {
+  } catch {
     error.value = "과거 캔들을 불러오지 못했습니다.";
   } finally {
     if (mySeq === seq) loadingMore = false; // 잠금 해제(Java의 finally와 같다)
