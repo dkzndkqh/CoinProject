@@ -92,5 +92,8 @@ jobs:
       #    lock과 package.json이 어긋나면 실패한다. (백엔드의 uv sync --locked와 같은 역할)
       - run: npm ci
 
-      # 4) 빌드. 문법 오류나 깨진 import가 있으면 여기서 실패한다.
+      # 4) 린트. 안 쓰는 변수, 빈 블록, 정의되지 않은 변수 같은 실수를 찾는다. (백엔드의 ruff check와 같은 역할)
+      - run: npm run lint
+
+      # 5) 빌드. 문법 오류나 깨진 import가 있으면 여기서 실패한다.
       - run: npm run build

@@ -6,7 +6,9 @@ function initialTheme() {
   try {
     const saved = localStorage.getItem("theme");
     if (saved === "dark" || saved === "light") return saved;
-  } catch (e) {}
+  } catch {
+    /* 저장소를 못 쓰는 환경(사생활 보호 모드 등)이면 무시한다 */
+  }
   return window.matchMedia("(prefers-color-scheme: light)").matches
     ? "light"
     : "dark";
@@ -23,7 +25,9 @@ export const useThemeStore = defineStore("theme", () => {
       document.documentElement.dataset.theme = v;
       try {
         localStorage.setItem("theme", v);
-      } catch (e) {}
+      } catch {
+    /* 저장소를 못 쓰는 환경(사생활 보호 모드 등)이면 무시한다 */
+  }
     },
     { immediate: true },
   );
