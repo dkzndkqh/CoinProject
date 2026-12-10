@@ -21,11 +21,13 @@ export function buildBand(scenario, lastSec, lastClose, step) {
   const known = new Map([
     [0, { median: lastClose, low: lastClose, high: lastClose }],
   ]);
+  const horizonOf = new Map(); // 칸 번호 -> "1d" 같은 기간 이름(마커 글자용)
   for (const p of scenario.points) {
     // 예측 목표 시각이 지금 봉에서 몇 칸 뒤인지(반올림). 1d 봉에서 4h 점처럼 한 칸 안이면 0이 되어 버린다.
     const slot = Math.round((kstToSec(p.target_time_kst) - lastSec) / step);
     if (slot >= 1) {
       known.set(slot, { median: p.median, low: p.low_80, high: p.high_80 });
+      horizonOf.set(slot, p.horizon);
     }
   }
 
@@ -61,5 +63,21 @@ export function buildBand(scenario, lastSec, lastClose, step) {
   for (let k = last + 1; k <= futureSlots; k++) {
     tail.push({ time: lastSec + k * step });
   }
-  return { mid, high, low, fill, tail, last, futureSlots };
+  // 기간 마커: 일 단위 점(1d, 2d...)과 마지막 점에만 찍는다.
+  // 4h 입력은 4h·8h·12h 점이 붙어 있어서 전부 찍으면 글자가 겹친다.
+  const marks = [];
+  for (const [slot, h] of horizonOf) {
+    if (h.endsWith("d") || slot === last) {
+      marks.push({ time: lastSec + slot * step, text: horizonText(h) });
+    }
+  }
+  marks.sort((a, b) => a.time - b.time); // 마커는 시간순이어야 한다
+
+  // end: 띠 끝 점의 값(가격 눈금 라벨용)
+  return { mid, high, low, fill, tail, last, futureSlots, marks, end: known.get(last) };
+}
+
+// "1d" -> "1일", "12h" -> "12시간"
+export function horizonText(h) {
+  return h.endsWith("d") ? `${h.slice(0, -1)}일` : `${h.slice(0, -1)}시간`;
 }
