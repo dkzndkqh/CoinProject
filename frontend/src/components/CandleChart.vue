@@ -7,6 +7,7 @@ import {
   LineSeries, // 이동평균선용
   LineStyle, // 중간선을 점선으로 그릴 때 쓴다
   CrosshairMode, // 십자선 모드(자석/일반)
+  createSeriesMarkers, // 예측 띠의 기간 점(1일, 2일...) 표시
 } from "lightweight-charts";
 import { fetchCandles } from "../api/market";
 import { useThemeStore } from "../stores/theme";
@@ -75,6 +76,8 @@ let rsiFill = null; // 70~30 사이 연한 배경을 칠하는 플러그인
 let rsiLines = []; // 70·30 기준선(점선) 2개
 let bandSeries = null; // { mid, high, low } 예측 띠의 중앙값·상단·하단 선
 let bandFill = null; // 상단·하단 사이를 칠하는 플러그인
+let bandMarkers = null; // 중앙값 선 위 기간 마커 플러그인
+let bandPriceLines = []; // 띠 끝 가격 눈금 라벨들. 다시 그릴 때 지우려고 들고 있는다
 const bandLabel = ref(""); // 차트 왼쪽 위에 보여 줄 띠 설명. 띠가 없으면 빈 문자열
 let rsiLast = null; // 가장 최근 RSI 값 (라벨의 기본 표시값)
 let rsiHover = null; // 마우스가 가리키는 시각의 RSI 값. 마우스가 차트 밖이면 null
@@ -264,6 +267,40 @@ function applyBand() {
   bandSeries.high.setData(built ? built.high : []);
   bandSeries.low.setData(built ? built.low : []);
   bandFill.setData(built ? built.fill : []);
+  bandMarkers.setMarkers(
+    built
+      ? built.marks.map((m) => ({
+          time: m.time,
+          position: "inBar",
+          shape: "circle",
+          color: BAND_COLOR,
+          size: 0.6,
+          text: m.text,
+        }))
+      : [],
+  );
+
+  // 띠 끝의 최대·중간·최소 가격을 오른쪽 눈금에 표시한다.
+  // lineVisible: false → 차트를 가로지르는 선은 빼고 눈금 라벨만 남긴다.
+  bandPriceLines.forEach(({ s, line }) => s.removePriceLine(line));
+  bandPriceLines = [];
+  if (built) {
+    const e = built.end;
+    for (const [s, price, title] of [
+      [bandSeries.high, e.high, "최대"],
+      [bandSeries.mid, e.median, "중간"],
+      [bandSeries.low, e.low, "최소"],
+    ]) {
+      const line = s.createPriceLine({
+        price,
+        title,
+        color: BAND_COLOR,
+        lineVisible: false,
+        axisLabelVisible: true,
+      });
+      bandPriceLines.push({ s, line });
+    }
+  }
   return built;
 }
 
@@ -461,6 +498,7 @@ onMounted(() => {
   bandFill = new BandFill();
   bandSeries.high.attachPrimitive(bandFill);
   bandFill.setStyle({ color: BAND_COLOR, alpha: 0.18, visible: true });
+  bandMarkers = createSeriesMarkers(bandSeries.mid, []);
 
   // 보이는 구간이 바뀔 때마다 호출된다. from은 화면 왼쪽 끝의 캔들 번호이고,
   // 0이면 가진 데이터의 맨 처음이다. 20개 이내로 다가오면 미리 더 받는다.
